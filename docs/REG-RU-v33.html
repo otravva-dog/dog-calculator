@@ -1,0 +1,170 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>REG.RU · Подробная инструкция · Гавстрономия</title><style>@font-face{font-family:Manrope;src:url('../fonts/manrope-latin.woff2') format('woff2');font-weight:200 800}@font-face{font-family:Manrope;src:url('../fonts/manrope-cyrillic.woff2') format('woff2');font-weight:200 800;unicode-range:U+0400-052F}*{box-sizing:border-box}@page{size:A4;margin:0}body{margin:0;color:#26292d;background:#fff;font-family:Manrope,sans-serif}.page{width:210mm;height:297mm;padding:15mm 18mm 13mm;display:flex;flex-direction:column;break-after:page}.page:last-child{break-after:auto}.brand{font-size:9.5pt;text-transform:uppercase;letter-spacing:.1em;color:#747b83;margin:0 0 6mm}.content{flex:none}h1{font-size:23pt;font-weight:500;line-height:1.22;margin:0 0 5mm;letter-spacing:-.025em}h2{font-size:16pt;font-weight:500;line-height:1.3;margin:5mm 0 3mm}p,li{font-size:12pt;line-height:1.5;margin:0 0 3mm}ul,ol{padding-left:6mm;margin:2mm 0 4mm}li{padding-left:1mm;margin-bottom:2.5mm}strong{font-weight:650}a{color:#344b52;text-underline-offset:2px}pre{font-family:'DejaVu Sans Mono',monospace;font-size:10pt;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f5;border-radius:2mm;padding:3mm 4mm;margin:3mm 0 4mm}pre code{font:inherit;padding:0;background:none;white-space:inherit}code{font-family:'DejaVu Sans Mono',monospace;font-size:.89em;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;margin:3mm 0 5mm;table-layout:fixed}td,th{font-size:11pt;line-height:1.4;text-align:left;padding:2.5mm 2mm;vertical-align:top;border-bottom:.3pt solid #dfe2e5;overflow-wrap:anywhere}th{font-weight:500;background:#f3f4f5}td:first-child,th:first-child{width:35%}.foot{margin-top:auto;padding-top:4mm;border-top:.3pt solid #dfe2e5;display:flex;justify-content:space-between;gap:10mm;font-size:9pt;color:#747b83}.foot span{white-space:nowrap}.content>*:last-child{margin-bottom:0}@media screen{body{background:#eceef0}.page{background:#fff;margin:16px auto;box-shadow:0 2px 12px #0001}}</style></head><body><section class="page" id="page-1"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>REG.RU: обновление и перенос в MySQL</h1>
+<p>Версия приложения 33 · подробная инструкция, редакция 2 · 29.11.2026.</p>
+<h2>Перед началом: где что делать</h2>
+<p><strong>Ответ на вопрос «Где заполнить?» — внутри файла <code>database-config.php</code>.</strong> Его открывают в текстовом редакторе файлового менеджера хостинга. В строках <code>database</code>, <code>username</code> и <code>password</code> заменяют значения-заглушки. Подробно — в пункте 4.</p>
+<table><thead><tr><th>Место</th><th>Для чего оно нужно</th></tr></thead><tbody><tr><td>Панель хостинга REG.RU</td><td>Создать базу и пользователя, узнать параметры подключения</td></tr><tr><td>Менеджер файлов хостинга</td><td>Создать папку, скопировать и переименовать файл, отредактировать его текст</td></tr><tr><td>SSH / терминал сервера</td><td>Выполнить команды <code>php ...</code> из этой инструкции</td></tr><tr><td>phpMyAdmin</td><td>Смотреть таблицы MySQL; команды <code>php ...</code> сюда не вставляют</td></tr></tbody></table>
+<p>Если SSH нет, используйте приложение «Если доступен только cron» в конце. Изменение файлов можно выполнить уже сейчас; командные шаги требуют доступа к PHP на сервере.</p>
+<p><strong>Порядок:</strong> подготовить новую базу → настроить её в отдельной папке → сделать копию SQLite → перенести и сверить данные → переключить сайт → включить редактор продуктов.</p>
+<p>Существующие <code>recipes.sqlite</code>, <code>sessions</code>, <code>mail-config.php</code> сохраняются. Рабочую конфигурацию сайта меняют только в пункте 8.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>1 / 17</span></footer></section><section class="page" id="page-2"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>1–2. Подготовить хостинг и файлы</h1>
+<p><strong>1. Новая база.</strong> В панели хостинга откройте раздел «Базы данных», создайте отдельную пустую базу MySQL 8.0 и пользователя с доступом к ней. Запишите полные имя базы и имя пользователя, включая префикс хостинга. Сохраните пароль этого пользователя.</p>
+<p>Нужны пять параметров: <strong>хост MySQL, порт, имя базы, имя пользователя базы и его пароль</strong>. Если хост или порт не показаны, уточните их у поддержки REG.RU. Домен сайта не подставляют вместо хоста MySQL.</p>
+<p>На вашем скриншоте MySQL 8.0 подходит. PHP 8.2.36 на нём относится к phpMyAdmin. Для самого сайта и команд нужны PHP 8.1+ с PDO MySQL и PDO SQLite.</p>
+<p><strong>2. Файлы приложения.</strong> Сохраните резервную копию файлов сайта и настроек почты. Согласованную копию SQLite сделаем отдельно в пункте 5. Распакуйте <code>gavstronomiya-v33.zip</code> в прежний каталог сайта, сохраняя структуру папок и заменяя файлы кода. Если комплект 33 уже установлен, повторно загружать его для чтения этой инструкции не требуется.</p>
+<p>В каталоге сайта должны быть <code>index.html</code>, <code>api</code>, <code>app</code>, <code>config</code>, <code>tools</code>, <code>database</code>, <code>data</code>. Обновление GitHub само по себе не обновляет REG.RU.</p>
+<p><strong>Контроль:</strong> найдите в менеджере файлов <code>config/database.example.php</code>. Это исходный шаблон. Рабочий файл из него создадим отдельно.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>2 / 17</span></footer></section><section class="page" id="page-3"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>3. Найти папки и место запуска команд</h1>
+<p><strong>Каталог сайта</strong> — папка на сервере с действующим <code>index.html</code>. Её полный путь виден в менеджере файлов или в настройках сайта. Запишите этот путь.</p>
+<p>Откройте SSH / терминал <strong>сервера хостинга</strong>. Терминал на Mac или ПК подходит после подключения к хостингу по SSH. Адрес и данные подключения берутся из панели REG.RU.</p>
+<p>Перейдите в каталог сайта, заменив пример своим полным путём:</p>
+<pre><code data-lang="sh">cd &#x27;/ПОЛНЫЙ/ПУТЬ/К/САЙТУ&#x27;
+php -v
+php tools/storage-location.php</code></pre>
+<p>Первая команда меняет текущую папку. Если <code>cd</code> сообщил ошибку, исправьте путь и пока не запускайте следующие команды. Вторая должна показать PHP 8.1 или новее. Если команда <code>php</code> запускает другую версию, запросите у поддержки полный путь к нужному PHP CLI и используйте его вместо <code>php</code> далее.</p>
+<p>Третья команда выводит, например:</p>
+<pre><code data-lang="json">{
+  &quot;privateDirectory&quot;: &quot;/ПУТЬ/nutrition-private-…&quot;,
+  &quot;legacyDatabaseExists&quot;: true,
+  &quot;mysqlConfigExists&quot;: false
+}</code></pre>
+<p><code>privateDirectory</code> — <strong>существующая закрытая папка</strong>. Скопируйте её фактический путь. В ней должны находиться прежняя <code>recipes.sqlite</code> и папка <code>sessions</code>. <code>legacyDatabaseExists: true</code> подтверждает наличие SQLite.</p>
+<p>Если показано <code>false</code> или найденная папка пустая, сначала найдите настоящее хранилище. Если используется <code>NUTRITION_DATA_DIR</code>, PHP сайта и CLI должны обращаться к одному заданному пути. Не создавайте новую пустую SQLite вместо существующей.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>3 / 17</span></footer></section><section class="page" id="page-4"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>4.1. Создать отдельную папку переноса</h1>
+<p><strong>Где:</strong> менеджер файлов хостинга. Не phpMyAdmin.</p>
+<p>Создайте папку <strong><code>nutrition-migration</code> рядом с найденной закрытой папкой данных</strong>, вне публичного каталога сайта. Не создавайте её внутри папки с действующим <code>index.html</code>.</p>
+<p>Пример расположения — названия и пути условные:</p>
+<pre><code data-lang="text">Папка, содержащая каталог сайта/
+├── gavstronomiya.ru/       ← здесь index.html
+│   └── config/
+│       └── database.example.php
+├── nutrition-private-…/   ← прежние данные
+│   ├── recipes.sqlite
+│   └── sessions/
+└── nutrition-migration/   ← новая папка</code></pre>
+<p>В файловом менеджере обычно нужно перейти в нужную родительскую папку, нажать «Создать», выбрать тип «Каталог» и указать <code>nutrition-migration</code>. Названия кнопок зависят от панели и её версии.</p>
+<p>Запишите <strong>полный путь</strong> к новой папке. Содержимое прежней закрытой папки в неё не переносите: новая папка пока нужна только для настройки целевой MySQL.</p>
+<p><strong>Контроль:</strong> есть две разные папки — старая с <code>recipes.sqlite</code> и новая <code>nutrition-migration</code>.</p>
+<p>Подробнее о создании и редактировании файлов: <a href="https://www.ispmanager.ru/docs/ispmanager/menedzher-fajlov">документация файлового менеджера ispmanager</a>.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>4 / 17</span></footer></section><section class="page" id="page-5"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>4.2. Скопировать, переименовать и открыть файл</h1>
+<p><strong>Где:</strong> тот же менеджер файлов хостинга.</p>
+<ol><li>Откройте каталог сайта, затем его папку <strong><code>config</code></strong>.</li><li>Выделите <strong><code>database.example.php</code></strong>. Выберите «Копировать» и укажите созданную папку <strong><code>nutrition-migration</code></strong> как место назначения. Используйте копирование: оригинал в <code>config</code> остаётся.</li><li>Перейдите в <strong><code>nutrition-migration</code></strong>. Там должна появиться копия <code>database.example.php</code>.</li><li>Переименуйте эту копию в <strong><code>database-config.php</code></strong>. В зависимости от панели команда называется «Переименовать» или находится в «Имя и атрибуты».</li><li>Выделите <strong><code>database-config.php</code></strong> и откройте <strong>«Редактировать» / «Изменить»</strong> либо двойным щелчком. Должен открыться текст с <code>&lt;?php</code> и <code>return [</code>.</li></ol>
+<p><strong>Именно в этом редакторе заполняются данные новой MySQL.</strong> Это ещё не таблица в базе и не поле на сайте.</p>
+<p>Если кнопки копирования нет: откройте исходный шаблон, скопируйте весь его текст; в новой папке создайте файл <code>database-config.php</code>, откройте его редактор и вставьте текст.</p>
+<p><strong>Контроль:</strong> редактируемый файл находится в <code>nutrition-migration</code>, называется точно <code>database-config.php</code>, без окончания <code>.txt</code>. В старую закрытую папку его пока не добавляйте.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>5 / 17</span></footer></section><section class="page" id="page-6"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>4.3. Что заменить внутри файла</h1>
+<p>В шаблоне заменяются <strong>значения справа от <code>=&gt;</code></strong>, а имена полей слева остаются прежними. Пример ниже содержит заглушки, а не ваши доступы:</p>
+<pre><code data-lang="php">&lt;?php
+return [
+    &#x27;driver&#x27;   =&gt; &#x27;mysql&#x27;,
+    &#x27;host&#x27;     =&gt; &#x27;localhost&#x27;,
+    &#x27;port&#x27;     =&gt; 3306,
+    &#x27;database&#x27; =&gt; &#x27;YOUR_DEDICATED_DATABASE&#x27;,
+    &#x27;username&#x27; =&gt; &#x27;YOUR_APPLICATION_USER&#x27;,
+    &#x27;password&#x27; =&gt; &#x27;YOUR_PASSWORD&#x27;,
+];</code></pre>
+<table><thead><tr><th>Поле</th><th>Что написать справа от <code>=&gt;</code></th></tr></thead><tbody><tr><td><code>driver</code></td><td>Оставить <code>&#x27;mysql&#x27;</code></td></tr><tr><td><code>host</code></td><td>Хост MySQL из панели / ответа REG.RU. <code>localhost</code> оставляют, если он подтверждён для вашей базы</td></tr><tr><td><code>port</code></td><td>Порт MySQL; <code>3306</code> — значение шаблона. Число пишется без кавычек</td></tr><tr><td><code>database</code></td><td>Полное имя <strong>новой</strong> базы, включая префикс</td></tr><tr><td><code>username</code></td><td>Полное имя пользователя, которому выдан доступ к этой базе</td></tr><tr><td><code>password</code></td><td>Пароль <strong>этого пользователя MySQL</strong></td></tr></tbody></table>
+<p>Например, имя базы <code>u000000_nutrition</code> должно находиться между одинарными кавычками в строке <code>database</code>. Это условный пример: возьмите своё имя из панели.</p>
+<p>Логин собачьего калькулятора, пароль от REG.RU и адрес сайта сюда не подставляются. Строку <code>ssl_ca</code>, если она закомментирована, не меняйте без указаний хостинга.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>6 / 17</span></footer></section><section class="page" id="page-7"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>4.4. Откуда взять значения и как сохранить</h1>
+<p>Откройте рядом вторую вкладку с панелью хостинга → <strong>«Базы данных»</strong>. Найдите созданную для калькулятора базу.</p>
+<ul><li><strong>Имя базы</strong> скопируйте целиком из её карточки / строки списка.</li><li><strong>Имя пользователя</strong> возьмите из списка пользователей этой базы. Оно может отличаться от имени базы.</li><li><strong>Пароль</strong> — тот, который был задан при создании пользователя MySQL. Если он неизвестен, создайте отдельного пользователя для новой базы или задайте пароль именно этому новому пользователю.</li><li><strong>Хост и порт</strong> возьмите из параметров подключения. Если их нет, уточните у поддержки; не подставляйте IP сайта наугад.</li></ul>
+<p>Не меняйте пароль общего пользователя, которым могут пользоваться другие сайты и базы. Для новой базы удобнее отдельный пользователь с правами на неё.</p>
+<p>В редакторе <code>database-config.php</code> замените заглушки и нажмите <strong>«Сохранить»</strong>. Кодировка — <strong>UTF-8 без BOM</strong>; файл должен оставаться обычным текстовым PHP-файлом. Сохраняйте <code>&lt;?php</code>, скобки, запятые, кавычки и завершающее <code>];</code>.</p>
+<p>Если в пароле есть обратная косая черта <code>\</code> или одинарная кавычка <code>&#x27;</code>, внутри PHP-строки их записывают как <code>\\</code> и <code>\&#x27;</code>. Сам пароль MySQL от этого не меняется. Другие символы не заменяйте.</p>
+<p><strong>Контроль:</strong> снова откройте файл и убедитесь, что <code>YOUR_DEDICATED_DATABASE</code>, <code>YOUR_APPLICATION_USER</code>, <code>YOUR_PASSWORD</code> заменены. Файл содержит доступы: храните его вне сайта, не отправляйте в чат и не добавляйте в GitHub.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>7 / 17</span></footer></section><section class="page" id="page-8"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>4.5. Проверить файл и новую MySQL</h1>
+<p><strong>Где:</strong> терминал сервера, из каталога сайта. В командах ниже замените <code>/ПОЛНЫЙ/ПУТЬ/К/ПЕРЕНОСУ</code> реальным путём к <code>nutrition-migration</code>.</p>
+<p>Сначала проверьте синтаксис файла:</p>
+<pre><code data-lang="sh">php -l &#x27;/ПОЛНЫЙ/ПУТЬ/К/ПЕРЕНОСУ/database-config.php&#x27;</code></pre>
+<p>Ожидаемый ответ начинается с <strong><code>No syntax errors detected</code></strong> — синтаксических ошибок нет. Это ещё не проверка имени пользователя и пароля.</p>
+<p>Затем подготовьте схему <strong>только в новой пустой целевой базе</strong>:</p>
+<pre><code data-lang="sh">php tools/check-storage.php \
+  --private=&#x27;/ПОЛНЫЙ/ПУТЬ/К/ПЕРЕНОСУ&#x27; --init</code></pre>
+<p><code>--init</code> подключается по заполненному файлу и создаёт таблицы приложения. Это запись в новую MySQL, а не в рабочую SQLite. Ожидаемый ответ:</p>
+<pre><code data-lang="json">{
+  &quot;driver&quot;: &quot;mysql&quot;,
+  &quot;users&quot;: 0,
+  &quot;dogs&quot;: 0,
+  &quot;recipes&quot;: 0
+}</code></pre>
+<p>В ответе будут и другие счётчики. Для этого этапа важно: <strong><code>driver: mysql</code> и ноль пользовательских записей</strong>. Если подключение не удалось, исправьте данные или права пользователя; до пункта 5 сайт продолжает работать через SQLite.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>8 / 17</span></footer></section><section class="page" id="page-9"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>5. Приостановить запись и сделать копию</h1>
+<p>До этого пункта подготовка не переключала сайт. Теперь начинается короткая пауза его серверного сохранения.</p>
+<p><strong>В менеджере файлов</strong> откройте <strong>старую закрытую папку</strong> из <code>privateDirectory</code>, где находится <code>recipes.sqlite</code>. Создайте в ней пустой файл <strong><code>maintenance.lock</code></strong>: тип «Файл», имя без <code>.txt</code>, содержимое пустое. Папка <code>nutrition-migration</code> для этого не подходит.</p>
+<p>После появления файла API сообщает об обновлении. Дайте уже начатым сохранениям завершиться. На открытых страницах калькулятора во время паузы ничего не сохраняйте.</p>
+<p><strong>В терминале сервера</strong> выполните, подставив путь к старой закрытой папке:</p>
+<pre><code data-lang="sh">php tools/backup-sqlite.php \
+  --private=&#x27;/ПОЛНЫЙ/ПУТЬ/К/СТАРОЙ/ЗАКРЫТОЙ/ПАПКЕ&#x27;</code></pre>
+<p>Ожидаемый результат содержит:</p>
+<pre><code data-lang="json">{
+  &quot;backup&quot;: &quot;/…/backups/recipes-ДАТА-ВРЕМЯ.sqlite&quot;,
+  &quot;sha256&quot;: &quot;контрольная сумма&quot;,
+  &quot;integrity&quot;: &quot;ok&quot;
+}</code></pre>
+<p>Скопируйте <strong>полное значение <code>backup</code></strong>: этот файл используем как источник во всех командах переноса. Имя генерируется автоматически; пример не копируйте буквально. Скрипт учитывает WAL и проверяет копию. Рабочую <code>recipes.sqlite</code> вручную не удаляйте и не переименовывайте.</p>
+<p>Если нет <code>integrity: ok</code> или база занята, перенос пока не запускайте. <code>maintenance.lock</code> сохраняется до пункта 8.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>9 / 17</span></footer></section><section class="page" id="page-10"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>6.1. Проверить источник перед переносом</h1>
+<p>Во всех следующих командах повторяются два пути:</p>
+<table><thead><tr><th>Обозначение в командах</th><th>Чем заменить</th></tr></thead><tbody><tr><td><code>/ПАПКА/ПЕРЕНОСА</code></td><td>Полный путь к <code>nutrition-migration</code>, где заполнен <code>database-config.php</code></td></tr><tr><td><code>/ПУТЬ/К/КОПИИ.sqlite</code></td><td>Полное значение <code>backup</code> из пункта 5</td></tr></tbody></table>
+<p>Кавычки вокруг путей оставьте. Они помогают, если в пути есть пробелы. Команду с переносами можно вставить целиком: обратная косая черта <code>\</code> в конце строки продолжает её на следующей.</p>
+<p><strong>Где:</strong> терминал сервера, каталог сайта.</p>
+<pre><code data-lang="sh">php tools/migrate-sqlite.php \
+  --private=&#x27;/ПАПКА/ПЕРЕНОСА&#x27; \
+  --source=&#x27;/ПУТЬ/К/КОПИИ.sqlite&#x27;</code></pre>
+<p>Это <strong>пробный прогон</strong>: читает копию и проверяет её структуру, не переносит данные в MySQL. Подключение к MySQL мы уже проверили в пункте 4.5.</p>
+<p>В ответе должны быть <strong><code>dryRun: true</code></strong>, <code>sourceReadOnly: true</code> и блок <code>counts</code> с количеством пользователей, рецептов и настроек. Сохраните эти количества для сравнения.</p>
+<p>Если пользователей или рецептов неожиданно ноль, сначала проверьте путь к копии: вероятно, выбрано другое хранилище. При сообщении об ошибке не переходите к следующей команде.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>10 / 17</span></footer></section><section class="page" id="page-11"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>6.2. Перенести и сверить данные</h1>
+<p><strong>Перенос:</strong> те же пути, в конце добавляется <code>--apply</code>.</p>
+<pre><code data-lang="sh">php tools/migrate-sqlite.php \
+  --private=&#x27;/ПАПКА/ПЕРЕНОСА&#x27; \
+  --source=&#x27;/ПУТЬ/К/КОПИИ.sqlite&#x27; --apply</code></pre>
+<p>Ожидается <strong><code>imported: true</code></strong>. При повторе того же уже перенесённого снимка возможно <strong><code>alreadyImported: true</code></strong>: дубликаты не создаются. Количества должны соответствовать пробному прогону.</p>
+<p><strong>Сверка:</strong> ещё одна команда с теми же путями, теперь <code>--verify</code>:</p>
+<pre><code data-lang="sh">php tools/migrate-sqlite.php \
+  --private=&#x27;/ПАПКА/ПЕРЕНОСА&#x27; \
+  --source=&#x27;/ПУТЬ/К/КОПИИ.sqlite&#x27; --verify</code></pre>
+<p>Ожидается <strong><code>verified: true</code></strong>. Скрипт сверяет аккаунты, хэши паролей, рецепты, настройки и ревизии. Только после успешной сверки переходите дальше.</p>
+<p>Старая SQLite остаётся на месте. Пароли не нужно вводить заново или сбрасывать: переносятся существующие хэши.</p>
+<p>Если написано <strong><code>Target is not empty</code></strong>, скрипт отказался объединять данные с непустой целью. Проверьте, что указана выделенная база. Ничего не очищайте наугад и не выбирайте вместо неё существующую общую базу.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>11 / 17</span></footer></section><section class="page" id="page-12"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>7. Загрузить каталог и проверить результат</h1>
+<p><strong>Где:</strong> тот же терминал сервера. Здесь нужен путь к <code>nutrition-migration</code>, а не к старой папке.</p>
+<p>Загрузите стартовый каталог:</p>
+<pre><code data-lang="sh">php tools/import-catalog.php \
+  --private=&#x27;/ПАПКА/ПЕРЕНОСА&#x27; --apply</code></pre>
+<p>Ожидается JSON без ошибки с числами <code>products</code> и <code>revisions</code>. Стартовый комплект версии 33 содержит 86 позиций: продукты, корма и добавки. Повторный импорт добавляет только отсутствующие исходные позиции; публикации редактора сохраняются.</p>
+<p>Теперь выполните проверку хранилища <strong>без <code>--init</code></strong>:</p>
+<pre><code data-lang="sh">php tools/check-storage.php \
+  --private=&#x27;/ПАПКА/ПЕРЕНОСА&#x27;</code></pre>
+<p>В ответе проверьте:</p>
+<ul><li><code>driver</code> — <strong><code>mysql</code></strong>;</li><li><code>users</code> и <code>recipes</code> — количества соответствуют копии;</li><li><code>dogs</code> — каждому перенесённому аккаунту создана первая собака;</li><li><code>dog_preferences</code> — количество перенесённых профилей;</li><li><code>catalog_products</code> — стартовый каталог присутствует.</li></ul>
+<p><code>audit_events</code> может быть больше нуля: перенос записывает служебные события. Это нормально.</p>
+<p><strong>Контроль перед переключением:</strong> пункт 6.2 дал <code>verified: true</code>, проверка показывает ожидаемые данные, файл <code>maintenance.lock</code> всё ещё находится в старой закрытой папке.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>12 / 17</span></footer></section><section class="page" id="page-13"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>8.1. Подключить проверенную конфигурацию</h1>
+<p><strong>Где:</strong> менеджер файлов хостинга. Пока не удаляйте <code>maintenance.lock</code>.</p>
+<ol><li>Откройте <strong><code>nutrition-migration</code></strong> и выделите заполненный <code>database-config.php</code>.</li><li>Скопируйте его в <strong>старую закрытую папку</strong>, где находятся <code>recipes.sqlite</code> и <code>maintenance.lock</code>.</li><li>До окончательного включения дайте копии временное имя <strong><code>database-config.php.pending</code></strong>. Если панель сначала копирует с исходным именем, задайте временное имя ещё в поле назначения; при отсутствии этой возможности создайте временный файл и вставьте текст через редактор.</li><li>Проверьте, что копия находится именно в старой закрытой папке и её содержимое совпадает с проверенным файлом.</li><li>Переименуйте <code>database-config.php.pending</code> в <strong><code>database-config.php</code></strong>. Это подключает MySQL для приложения, но API ещё закрыт файлом паузы.</li></ol>
+<p>Если в старой папке уже существует <code>database-config.php</code>, не перезаписывайте его вслепую: сначала выясните, какая база уже подключена.</p>
+<p><strong>В терминале</strong> проверьте теперь старую закрытую папку:</p>
+<pre><code data-lang="sh">php tools/check-storage.php \
+  --private=&#x27;/ПОЛНЫЙ/ПУТЬ/К/СТАРОЙ/ЗАКРЫТОЙ/ПАПКЕ&#x27;</code></pre>
+<p>Ожидаются <strong><code>driver: mysql</code></strong> и те же количества, что в пункте 7. Если показано другое или возникла ошибка, паузу пока не снимайте.</p>
+<p><code>recipes.sqlite</code>, <code>sessions</code> и <code>mail-config.php</code> не удаляются. При отсутствии ошибок переходите к следующей странице.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>13 / 17</span></footer></section><section class="page" id="page-14"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>8.2. Возобновить работу и проверить аккаунт</h1>
+<p><strong>В менеджере файлов</strong> удалите только <strong><code>maintenance.lock</code></strong> из старой закрытой папки. Откройте <code>gavstronomiya.ru</code> и обновите страницу.</p>
+<p>Проверьте по очереди:</p>
+<ol><li>Вход с прежним логином и паролем.</li><li>Кличку и параметры собаки, выбранный корм и добавки.</li><li>Количество и собственные названия рецептов; откройте знакомый рецепт.</li><li>Сохранение небольшой правки и её появление после повторного открытия.</li><li>Печать / PDF и наклейку.</li><li>Вход на втором устройстве и наличие тех же данных.</li></ol>
+<p>Если используете несколько собак, «+» рядом с выбором собаки создаёт отдельные профиль и библиотеку. Настоящий второй профиль добавляйте после проверки исходных данных.</p>
+<p><strong>Если нужно вернуться к SQLite до возобновления работы:</strong> пока <code>maintenance.lock</code> ещё стоит и новых данных в MySQL нет, переименуйте рабочий <code>database-config.php</code> в <code>database-config.mysql-disabled.php</code>, затем удалите файл паузы. Код 33 снова использует прежнюю SQLite.</p>
+<p><strong>После возобновления работы:</strong> если в MySQL уже сохранялись аккаунты, профили или рецепты, простой возврат к SQLite скроет эти новые данные. Сначала снова остановите запись и согласуйте перенос изменений. Ни одну из баз не удаляйте.</p>
+<p>Если пришлось снять паузу и продолжить работу в SQLite до завершения переноса, для следующей попытки нужна свежая согласованная копия. Не переключайте сайт на устаревший снимок.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>14 / 17</span></footer></section><section class="page" id="page-15"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>9–10. Включить редактор и загрузить CSV</h1>
+<p><strong>Права редактора назначаются существующему аккаунту</strong>, а не пользователю MySQL. Здесь нужен логин калькулятора или email, с которым вы входите на сайт.</p>
+<p><strong>В терминале сервера</strong> выполните:</p>
+<pre><code data-lang="sh">php tools/catalog-admin.php \
+  --private=&#x27;/ПОЛНЫЙ/ПУТЬ/К/СТАРОЙ/ЗАКРЫТОЙ/ПАПКЕ&#x27; \
+  --username=&#x27;ЛОГИН_ИЛИ_EMAIL_КАЛЬКУЛЯТОРА&#x27;</code></pre>
+<p>Ожидаемый ответ содержит <strong><code>catalogAdmin: true</code></strong> и числовой <code>userId</code>. Если написано <code>Expected exactly one existing account</code>, проверьте логин: команда аккаунт не создаёт. Пароль пользователя MySQL в эту команду не передают.</p>
+<p>Обновите страницу калькулятора, при необходимости войдите снова. Откройте <strong>«Аккаунт → Каталог продуктов»</strong>, затем:</p>
+<ol><li>Выберите <strong>«CSV-файл» → «Скачать шаблон CSV»</strong>.</li><li>Заполните название, раздел, группу и КБЖУ на 100 г сырой съедобной части. Добавьте обработку, температуру и время.</li><li>Сохраните из Excel / LibreOffice именно <strong>CSV UTF-8</strong>.</li><li>Выберите файл и нажмите <strong>«Проверить файл»</strong>.</li><li>Исправьте ошибки по строкам и повторите проверку.</li><li>Нажмите <strong>«Опубликовать»</strong>. Вернитесь в калькулятор: продукты появятся в списках.</li></ol>
+<p>Лимит — 500 продуктов и 90 КБ. Допускаются запятая в дробных числах и разделители <code>;</code> или <code>,</code>. Ошибка хотя бы одной записи блокирует весь файл; существующие продукты не перезаписываются. Добавление одного продукта доступно на вкладке «Карточка».</p>
+<p>Новые публикации находятся в MySQL: сохраняйте резервную копию базы, а не только ZIP с кодом.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>15 / 17</span></footer></section><section class="page" id="page-16"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>Приложение: если доступен только cron</h1>
+<p>Файлы создавайте и редактируйте через менеджер файлов как выше. Для команд используйте <strong>планировщик хостинга</strong>, а не задания на домашнем компьютере.</p>
+<ol><li>Уточните у REG.RU <strong>полный путь к PHP CLI 8.1+</strong> и, если требуется, к его <code>php.ini</code> с PDO MySQL / SQLite. Важно запускать команды в том же окружении, которое видит рабочую базу.</li><li>Откройте раздел <strong>«Планировщик CRON» / «Задания cron»</strong>. Если есть выбор типа, нужен запуск команды локального PHP. HTTP-запуск через URL, wget или браузер для этих скриптов не подходит.</li><li>Создайте одно задание на ближайшее время. Вставьте <strong>одну</strong> команду текущего шага с полными путями к PHP, скрипту и папкам. Рабочая папка cron может отличаться от каталога сайта.</li><li>Перенаправьте вывод в <code>.log</code> внутри закрытой папки. После запуска откройте этот файл через файловый менеджер, проверьте результат и удалите / отключите задание до следующего шага.</li></ol>
+<p>Условный пример для резервной копии:</p>
+<pre><code data-lang="sh">/ПУТЬ/К/PHP \
+  /ПУТЬ/К/САЙТУ/tools/backup-sqlite.php \
+  --private=&#x27;/СТАРАЯ/ЗАКРЫТАЯ/ПАПКА&#x27; \
+  &gt; &#x27;/СТАРАЯ/ЗАКРЫТАЯ/ПАПКА/backup-step.log&#x27; 2&gt;&amp;1</code></pre>
+<p>Если требуется конкретный <code>php.ini</code>, добавьте <code>-c &#x27;/ПУТЬ/php.ini&#x27;</code> сразу после пути PHP. Все пути в примере заменяются вашими. Если путь к PHP или скрипту содержит пробел, его тоже заключают в одинарные кавычки.</p>
+<p>Не оставляйте команды переноса выполняться регулярно. К следующему этапу переходите только после проверки вывода предыдущего.</p>
+<p>Официальная настройка полей панели: <a href="https://help.reg.ru/support/hosting/php-asp-net-i-skripty/planirovshchik-cron">планировщик cron REG.RU</a>.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>16 / 17</span></footer></section><section class="page" id="page-17"><p class="brand">Гавстрономия · REG.RU</p><div class="content"><h1>Приложение: если возникла ошибка</h1>
+<table><thead><tr><th>Сообщение / ситуация</th><th>Что проверить</th></tr></thead><tbody><tr><td><code>Could not open input file</code></td><td>Путь к PHP-скрипту или текущую папку; в cron используйте полный путь</td></tr><tr><td><code>Parse error</code> / <code>syntax error</code></td><td>Кавычки, запятые и скобки в <code>database-config.php</code>; повторите <code>php -l</code></td></tr><tr><td><code>could not find driver</code></td><td>В выбранном PHP CLI отсутствует PDO MySQL или PDO SQLite; уточните расширения у хостинга</td></tr><tr><td><code>Access denied</code></td><td>Имя пользователя MySQL, его пароль и доступ к новой базе</td></tr><tr><td><code>Unknown database</code></td><td>Полное имя базы, включая префикс</td></tr><tr><td><code>Connection refused</code> / <code>No such file or directory</code></td><td>Хост, порт и настройки локального сокета / <code>php.ini</code>; не меняйте их наугад</td></tr><tr><td><code>Source SQLite file not found</code></td><td>Путь к копии из поля <code>backup</code>, а не к папке и не к примеру из PDF</td></tr><tr><td><code>Use --private=...</code></td><td>Указанный каталог существует, его путь заменён фактическим и доступен PHP</td></tr><tr><td>Сайт сообщает об обновлении</td><td><code>maintenance.lock</code> ещё стоит; снимайте паузу по пункту 8 после сверки</td></tr></tbody></table>
+<p>При ошибке <strong>до переключения</strong> рабочая SQLite остаётся на месте. Если нужно вернуть работу сайта, сначала убедитесь, что рабочий MySQL-файл ещё не включён, затем удалите <code>maintenance.lock</code>. После возобновления записей дальнейшая попытка переноса требует свежей копии.</p>
+<p>Что можно запросить у поддержки REG.RU: «Нужны хост и порт / сокет новой MySQL 8, полный путь PHP CLI 8.1+ с PDO MySQL и PDO SQLite, путь к подходящему php.ini и способ разового запуска команды через SSH или cron».</p>
+<p>Полезные первоисточники: <a href="https://www.ispmanager.ru/docs/ispmanager/menedzher-fajlov">менеджер файлов ispmanager</a>, <a href="https://help.reg.ru/support/hosting/php-asp-net-i-skripty/planirovshchik-cron">cron REG.RU</a>, <a href="https://help.reg.ru/support/hosting/bazy-dannykh/kak-pereyti-na-mysql8">особенности MySQL 8 на REG.RU</a>.</p></div><footer class="foot"><span>Версия 33 · инструкция 2 · 29.11.2026</span><span>17 / 17</span></footer></section></body></html>
