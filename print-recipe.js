@@ -18,9 +18,9 @@ function removeRecipePageRule(){$('recipePageRule')?.remove();}
 $('printLabelSheet').addEventListener('click',removeRecipePageRule,{capture:true});
 function printRecipe(saved=null){
  const recipeState=saved?.state||state,date=preparedDate();if(!date)return;if(!recipeState.rows.some(r=>r.g>0)){notice('Добавьте продукты для печати.');return;}
- const name=cleanName(saved?.name||$('recipeName').value)||'Рецепт',root=$('printRecipe');root.className='fold-print';for(const key of ['--prep-card-height','--packet-mode-height','--packet-footer-height'])root.style.removeProperty(key);
+ CatalogRuntime.activate(recipeState);const name=cleanName(saved?.name||$('recipeName').value)||'Рецепт',root=$('printRecipe');root.className='fold-print';for(const key of ['--prep-card-height','--packet-mode-height','--packet-footer-height'])root.style.removeProperty(key);
  const sheet=el('div',undefined,'fold-sheet');sheet.append(printHalf(recipeState,name,date,'batch'),printHalf(recipeState,name,date,'portion'));root.replaceChildren(sheet);
- const previous=document.title;document.title=name;window.addEventListener('afterprint',()=>{document.title=previous;removeRecipePageRule();},{once:true});ensureRecipePageRule();paginateFoldRecipe();window.print();
+ const previous=document.title;document.title=name;window.addEventListener('afterprint',()=>{document.title=previous;removeRecipePageRule();},{once:true});ensureRecipePageRule();paginateFoldRecipe();CatalogRuntime.activate(state);window.print();
 }
 function printContentFits(half){const style=getComputedStyle(half),available=half.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom),head=half.querySelector('.print-half-header'),stage=half.querySelector('.print-stage');return head.getBoundingClientRect().height+parseFloat(style.rowGap)+stage.getBoundingClientRect().height<=available+0.6;}
 function fitPrintedNumbers(root){

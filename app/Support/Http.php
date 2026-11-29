@@ -2,10 +2,10 @@
 declare(strict_types=1);
 function respond(array $value,int $status=200): never {http_response_code($status);echo json_encode($value,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);exit;}
 function fail(string $message,int $status=400): never {respond(['error'=>$message],$status);}
-function body(): array {
+function body(int $maxBytes=150000): array {
  if(!str_starts_with($_SERVER['CONTENT_TYPE']??'','application/json'))fail('JSON required',415);
- if((int)($_SERVER['CONTENT_LENGTH']??0)>150000)fail('Too large',413);
- $text=file_get_contents('php://input',false,null,0,150001);if(strlen($text)>150000)fail('Too large',413);
+ if((int)($_SERVER['CONTENT_LENGTH']??0)>$maxBytes)fail('Too large',413);
+ $text=file_get_contents('php://input',false,null,0,$maxBytes+1);if(strlen($text)>$maxBytes)fail('Too large',413);
  try{$data=json_decode($text,true,40,JSON_THROW_ON_ERROR);}catch(Throwable){fail('Invalid JSON');}if(!is_array($data))fail('Invalid JSON');return $data;
 }
 function rate(PDO $db,string $scope,string $who,int $max,int $seconds): void {

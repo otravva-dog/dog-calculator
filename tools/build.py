@@ -23,7 +23,7 @@ for name in scripts:
 for name,mime in [('favicon.svg','image/svg+xml'),('favicon.ico','image/x-icon'),('apple-touch-icon.png','image/png')]:html=html.replace(name+'?v='+version,'data:'+mime+';base64,'+base64.b64encode((ROOT/name).read_bytes()).decode())
 assert not re.search(r'<script src=|<link rel="stylesheet"',html)
 (ROOT/'calculator.html').write_text(html)
-files=['index.html','styles.css','print.css','calculator.html','README.txt','EMAIL-SETUP.md','FOOD-DATA.md','FEED-DATA.md','SUPPLEMENT-DATA.md','favicon.svg','favicon.ico','apple-touch-icon.png','food-emoji-atlas.png','food-emoji-more.png',*scripts]
+files=['index.html','admin.html','admin.css','admin.js','styles.css','print.css','calculator.html','README.txt','EMAIL-SETUP.md','FOOD-DATA.md','FEED-DATA.md','SUPPLEMENT-DATA.md','favicon.svg','favicon.ico','apple-touch-icon.png','food-emoji-atlas.png','food-emoji-more.png',*scripts]
 for folder in ['api','app','data','database','config','tools','docs','fonts']:
  files.extend(str(p.relative_to(ROOT)) for p in (ROOT/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
 files=sorted(set(files));archive=ROOT/'updates'/('gavstronomiya-v'+version+'.zip');archive.parent.mkdir(exist_ok=True)

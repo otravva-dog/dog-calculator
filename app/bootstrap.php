@@ -17,12 +17,12 @@ try {
  $db=Nutrition\Support\Database::connect($base);$GLOBALS['nutritionDb']=$db;$mysql=Nutrition\Support\Database::mysql($db);$user=null;
  if(isset($_SESSION['user_id'])){$q=$db->prepare('SELECT id,username,email,email_verified_at,session_version FROM users WHERE id=?');$q->execute([$_SESSION['user_id']]);$user=$q->fetch()?:null;if(!$user||(int)$user['session_version']!==($_SESSION['version']??0)){unset($_SESSION['user_id'],$_SESSION['version']);$user=null;}}
  $method=$_SERVER['REQUEST_METHOD']??'GET';$route=trim((string)($_GET['path']??''),'/');
- if($method==='GET'&&$route==='session')respond(['authenticated'=>(bool)$user,'userId'=>$user?(int)$user['id']:null,'username'=>$user['username']??null,'email'=>$user['email']??null,'emailVerified'=>(bool)($user['email_verified_at']??null),'authMode'=>'password','csrf'=>$_SESSION['csrf'],'features'=>['multipleDogs'=>$mysql]]);
+ if($method==='GET'&&$route==='session')respond(['authenticated'=>(bool)$user,'userId'=>$user?(int)$user['id']:null,'username'=>$user['username']??null,'email'=>$user['email']??null,'emailVerified'=>(bool)($user['email_verified_at']??null),'authMode'=>'password','csrf'=>$_SESSION['csrf'],'features'=>['multipleDogs'=>$mysql,'catalogAdmin'=>Nutrition\Modules\Catalog\Access::allowed($db,$user),'catalogEditing'=>Nutrition\Modules\Catalog\Access::enabled($db)]]);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true))fail('Method not allowed',405);
  if($method!=='GET'){$origin=$_SERVER['HTTP_ORIGIN']??'';$expected=($https?'https':'http').'://'.$host;if($origin!==$expected)fail('Origin mismatch',403);if(!hash_equals($_SESSION['csrf'],$_SERVER['HTTP_X_CSRF_TOKEN']??''))fail('Обновите страницу и повторите.',403);if(($_SERVER['HTTP_SEC_FETCH_SITE']??'')==='cross-site')fail('Cross-site request denied',403);}
  require __DIR__.'/Modules/Auth/routes.php';
  if($route==='auth/logout'&&$method==='POST'){Nutrition\Modules\Audit\Log::record($db,$user?(int)$user['id']:null,'auth.logout');$_SESSION=[];session_regenerate_id(true);respond(['ok'=>true]);}
- require __DIR__.'/Modules/Catalog/routes.php';
+ require __DIR__.'/Modules/Catalog/routes.php';require __DIR__.'/Modules/Catalog/admin-routes.php';
  if(!$user)fail('Нужен вход.',401);$owner=(int)$user['id'];$dogId=null;
  require __DIR__.'/Modules/Dogs/routes.php';
  if($mysql){$dogs=new Nutrition\Modules\Dogs\Repository($db,$owner);$requested=$_SERVER['HTTP_X_NUTRITION_DOG']??'';if($requested!==''&&(!preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$requested)||!$dogs->owned($requested)))fail('Собака не найдена.',404);$dogId=$requested!==''?$requested:$dogs->first();}

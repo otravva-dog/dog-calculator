@@ -42,5 +42,5 @@ function totals(rows,foods){
  for(const row of rows){const values=row.data||foods[row.key];for(const key of Object.keys(result)){const term=values[key]*row.g/100-correction[key],sum=result[key]+term;correction[key]=(sum-result[key])-term;result[key]=sum;}}
  return result;
 }
-const api=Object.freeze({VERSION:32,REFERENCE,round1,scaledTargets,macroProfile,energyModel,totals});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NutritionCore=api;
+const api=Object.freeze({VERSION:33,REFERENCE,round1,scaledTargets,macroProfile,energyModel,totals});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NutritionCore=api;
 })(globalThis);

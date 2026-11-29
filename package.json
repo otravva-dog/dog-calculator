@@ -1,7 +1,7 @@
 {
   "name": "gavstronomiya-calculator",
   "private": true,
-  "version": "32.0.0",
+  "version": "33.0.0",
   "scripts": {
     "test": "node tests/calculator-core.test.cjs",
     "test:browser": "node tests/browser.cjs",

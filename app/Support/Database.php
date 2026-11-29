@@ -31,7 +31,7 @@ final class Database {
  public static function mysql(PDO $db): bool {return $db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql';}
  public static function assertSchema(PDO $db): void {
   $versions=$db->query('SELECT version,application FROM schema_migrations ORDER BY version')->fetchAll();
-  if(count($versions)!==1||(int)$versions[0]['version']!==1||$versions[0]['application']!=='gavstronomiya')throw new RuntimeException('Database schema does not match this release');
+  if(!in_array(array_map(static fn($v)=>(int)$v['version'],$versions),[[1],[1,2]],true)||array_filter($versions,static fn($v)=>$v['application']!=='gavstronomiya'))throw new RuntimeException('Database schema does not match this release');
  }
  private static function legacySchema(PDO $db): void {
   // Existing SQLite installations stay compatible until an explicit MySQL cutover.
